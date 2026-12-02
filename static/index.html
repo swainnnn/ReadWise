@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReadWise · 英文文章划词阅读与词汇训练</title>
+<link rel="stylesheet" href="/app.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#128214;</text></svg>" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">Read<span>Wise</span></div>
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-view="read">阅读</button>
+    <button class="tab" data-view="records">查询记录<span class="badge" id="tabRecordsBadge"></span></button>
+    <button class="tab" data-view="favorites">生词本<span class="badge" id="tabFavBadge"></span></button>
+    <button class="tab" data-view="quiz">出题练习</button>
+    <button class="tab" data-view="settings">设置</button>
+  </nav>
+  <div class="status" id="statusBox" title="点击查看词库信息">
+    <span class="dot"></span><span id="statusText">连接中…</span>
+  </div>
+</header>
+
+<main>
+  <!-- ============================ 阅读 ============================ -->
+  <section class="view active" id="view-read">
+    <aside class="articles">
+      <div class="aside-head">
+        <span>文章</span>
+        <button class="btn btn-mini" id="btnNewArticle">＋ 粘贴</button>
+      </div>
+      <ul class="article-list" id="articleList"></ul>
+      <div class="aside-foot">
+        <button class="btn btn-ghost btn-block" id="btnLoadDemo">载入示例文章</button>
+      </div>
+    </aside>
+
+    <div class="reader" id="reader">
+      <div class="reader-head">
+        <h1 id="articleTitle">还没有打开文章</h1>
+        <div class="meta" id="articleMeta"></div>
+      </div>
+      <article class="paper" id="articleBody"></article>
+      <div class="empty-hint" id="emptyHint">
+        <div class="empty-icon">📖</div>
+        <p><strong>粘贴一篇英文文章开始阅读</strong></p>
+        <p class="muted">选中单词 → 查看词性、中文释义与词缀；<br />选中句子 → 只看整句译文。</p>
+        <div class="empty-actions">
+          <button class="btn" id="btnNewArticle2">粘贴文章</button>
+          <button class="btn btn-ghost" id="btnLoadDemo2">试试示例</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div class="side-body" id="sideBody">
+        <div class="side-empty" id="sideEmpty">
+          <div class="hint-ring">Aa</div>
+          <p>在正文里选中<strong>单词</strong>或<strong>句子</strong></p>
+          <p class="muted tiny">单词给出词性、中文释义与词缀拆解；<br />句子只给整句译文。</p>
+        </div>
+      </div>
+      <div class="side-foot" id="sideFoot" hidden>
+        <span class="tiny muted" id="sideSource"></span>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ============================ 查询记录 ============================ -->
+  <section class="view" id="view-records">
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h2>查询记录</h2>
+          <p class="muted">每次划词都会自动记下单词、所在句子与来源文章；重复查询合并计数。</p>
+        </div>
+        <div class="page-tools">
+          <input class="input" id="recordSearch" placeholder="搜索单词或释义…" />
+          <select class="input" id="recordArticle"><option value="">全部文章</option></select>
+          <button class="btn btn-ghost" id="btnClearRecords">清空记录</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="recordsTable">
+          <thead>
+            <tr><th>单词</th><th>词性</th><th>释义</th><th class="num">次数</th><th>最近查询</th><th>来源</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="empty-hint small" id="recordsEmpty" hidden>
+          <p>还没有查询记录。去<button class="link" data-go="read">阅读</button>一篇文章并划几个词吧。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 生词本 ============================ -->
+  <section class="view" id="view-favorites">
+    <div class="page">
+      <div class="page-head">
+        <div>
+          <h2>生词本</h2>
+          <p class="muted">收藏的词会带上原句语境；出题时优先用同词性、同词缀的词做干扰项。</p>
+        </div>
+        <div class="page-tools">
+          <input class="input" id="favSearch" placeholder="搜索…" />
+          <select class="input" id="favStatus">
+            <option value="all">全部状态</option>
+            <option value="new">未练</option>
+            <option value="practicing">练习中</option>
+            <option value="mastered">已掌握</option>
+          </select>
+          <button class="btn" id="btnQuizFromFav">用选中词出题</button>
+          <a class="btn btn-ghost" href="/api/export/favorites">导出 CSV</a>
+        </div>
+      </div>
+      <div class="grid" id="favGrid"></div>
+      <div class="empty-hint small" id="favEmpty" hidden>
+        <p>生词本还是空的。在阅读时选中单词，点“加入生词本”。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ 测验 ============================ -->
+  <section class="view" id="view-quiz">
+    <div class="page">
+      <div class="quiz-setup" id="quizSetup">
+        <h2>生成一套词汇练习</h2>
+        <p class="muted">题目全部来自你自己的生词本，两种方向交替出现。</p>
+        <div class="setup-grid">
+          <label class="field">
+            <span>题目数量</span>
+            <select class="input" id="quizCount">
+              <option>5</option><option selected>8</option><option>10</option><option>15</option><option>20</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>题型方向</span>
+            <select class="input" id="quizDirection">
+              <option value="mixed" selected>混合（中译英 + 英译中）</option>
+              <option value="cn2en">只看中文，选英文</option>
+              <option value="en2cn">只看英文，选中文</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>作答方式</span>
+            <select class="input" id="quizMode">
+              <option value="choice" selected>选择题</option>
+              <option value="spell">中译英拼写</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>选题范围</span>
+            <select class="input" id="quizScope">
+              <option value="all" selected>全部生词</option>
+              <option value="status:new">只练未练过</option>
+              <option value="status:practicing">只练练习中</option>
+            </select>
+          </label>
+        </div>
+        <div class="setup-actions">
+          <button class="btn btn-primary" id="btnStartQuiz">开始练习</button>
+          <span class="muted tiny" id="quizPoolHint"></span>
+        </div>
+      </div>
+
+      <div class="quiz-run" id="quizRun" hidden>
+        <div class="quiz-bar">
+          <div class="progress"><i id="quizProgress"></i></div>
+          <span class="tiny muted" id="quizCounter"></span>
+        </div>
+        <div class="quiz-card" id="quizCard"></div>
+        <div class="quiz-nav">
+          <button class="btn btn-ghost" id="btnQuitQuiz">退出</button>
+          <button class="btn btn-primary" id="btnSubmitQuiz" hidden>提交并看结果</button>
+        </div>
+      </div>
+
+      <div class="quiz-result" id="quizResult" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============================ 设置 ============================ -->
+  <section class="view" id="view-settings">
+    <div class="page narrow">
+      <h2>设置</h2>
+
+      <div class="panel">
+        <h3>大模型（用于整句翻译与语境释义）</h3>
+        <p class="muted tiny">留空也能用：系统会退回离线逐词直译，并在结果上标注“离线直译”。
+          填 OpenAI 兼容接口即可获得正常译文。</p>
+        <div class="form-grid">
+          <label class="field wide">
+            <span>服务地址（Base URL）</span>
+            <input class="input" id="llmBase" placeholder="https://api.openai.com/v1" />
+          </label>
+          <label class="field">
+            <span>模型</span>
+            <input class="input" id="llmModel" placeholder="gpt-4o-mini" />
+          </label>
+          <label class="field">
+            <span>API Key</span>
+            <input class="input" id="llmKey" type="password" placeholder="sk-…（只保存在本机 SQLite）" />
+          </label>
+          <label class="field">
+            <span>超时（秒）</span>
+            <input class="input" id="llmTimeout" type="number" min="2" max="60" step="1" value="8" />
+          </label>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="llmEnabled" />
+          <span>启用大模型翻译</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="llmDictFallback" />
+          <span>词库未收录的词自动用大模型补全（每个新词多约 1.5 s）</span>
+        </label>
+        <div class="panel-actions">
+          <button class="btn btn-primary" id="btnSaveSettings">保存</button>
+          <button class="btn btn-ghost" id="btnTestLLM">测试连接</button>
+          <span class="tiny muted" id="llmHint"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>数据</h3>
+        <div class="kv" id="statBox"></div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="btnClearCache">清空释义缓存</button>
+          <a class="btn btn-ghost" href="/api/export/favorites">导出生词本 CSV</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>词库</h3>
+        <div class="kv" id="dictBox"></div>
+        <p class="muted tiny" style="margin-top:10px">
+          把 ECDICT 的 <code>ecdict.csv</code> 放进 <code>data/</code> 目录后，点下面的按钮即可热加载（约 3 秒，无需重启服务）。
+          换词库后旧词条缓存会自动作废。
+        </p>
+        <div class="panel-actions">
+          <button class="btn" id="btnReloadDict">重新加载词库</button>
+          <span class="tiny muted" id="dictHint"></span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>关于</h3>
+        <p class="muted tiny">
+          内置词库 1700+ 词，覆盖常见阅读与四六级词汇；装了 ECDICT 可扩展到 36 万词。
+          若环境里装有 spaCy 与 <code>en_core_web_sm</code>，词性标注与词形还原会自动切换到 spaCy。
+        </p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 粘贴文章弹窗 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>粘贴英文文章</h3>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <label class="field">
+      <span>标题（可留空，自动取第一行）</span>
+      <input class="input" id="newTitle" placeholder="例如：The Future of Work" />
+    </label>
+    <label class="field">
+      <span>正文</span>
+      <textarea class="input textarea" id="newText" placeholder="把英文正文粘贴到这里，空行会被识别为段落…"></textarea>
+    </label>
+    <div class="modal-actions">
+      <span class="tiny muted" id="newHint"></span>
+      <button class="btn btn-primary" id="btnSaveArticle">导入并开始阅读</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
